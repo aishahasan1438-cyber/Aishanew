@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>تعلم الأعداد بالعربية</title>
+<style>
+body {
+    font-family: "Tahoma";
+    background: linear-gradient(to bottom, #e3f2fd, #ffffff);
+    text-align: center;
+}
+
+.container {
+    max-width: 1000px;
+    margin: auto;
+}
+
+h1 { color: #2c3e50; }
+
+.numbers {
+    display: grid;
+    grid-template-columns: repeat(10,1fr);
+    gap: 8px;
+}
+
+.number {
+    background: #4CAF50;
+    color: white;
+    padding: 10px;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.number:hover { background: #45a049; }
+
+.quiz {
+    background: white;
+    padding: 20px;
+    border-radius: 15px;
+    margin-top: 20px;
+    box-shadow: 0 0 10px #ccc;
+    transition: opacity 0.3s;
+}
+
+.quiz.disabled {
+    pointer-events: none;
+    opacity: 0.5;
+}
+
+button {
+    padding: 10px 15px;
+    margin: 5px;
+    border-radius: 10px;
+    border: none;
+    background: #3498db;
+    color: white;
+    cursor: pointer;
+    font-size: 18px;
+}
+
+button:hover { background: #2980b9; }
+
+input {
+    padding: 10px;
+    font-size: 16px;
+    border-radius: 8px;
+}
+
+.progress {
+    margin-top: 10px;
+    font-size: 18px;
+}
+</style>
+</head>
+<body>
+
+<h1> تعلم الأعداد من ١ إلى ١٠٠</h1>
+<h1> ابتدائية أم سلمة </h1>
+<div class="container">
+
+  <h3>🔊 اضغط على الرقم لسماعه</h3>
+  <div class="numbers" id="numbers"></div>
+
+  <!-- مربع إدخال الاسم أسفل شبكة الأرقام -->
+  <h3>📝 اكتب اسمك لبدء الاختبار</h3>
+  <input type="text" id="studentName" placeholder="اكتب اسمك هنا">
+  <button onclick="startQuiz()">ابدأ الاختبار</button>
+  <p id="nameResult"></p>
+
+  <!-- الاختبار الذكي -->
+  <div class="quiz disabled" id="quizContainer">
+    <h2>🧠 الاختبار</h2>
+    <p id="question"></p>
+    <div id="choices"></div>
+    <input id="textAnswer" placeholder="اكتب الإجابة هنا" disabled>
+    <br><br>
+    <button onclick="submitText()">تحقق</button>
+    <p id="result"></p>
+    <div class="progress">
+      📊 النقاط: <span id="score">0</span><br>
+      🎯 المستوى: <span id="level">سهل</span>
+    </div>
+  </div>
+
+</div>
+
+<h2>🎥 فيديو تعليمي</h2>
+<a href="https://youtu.be/-o5O_VLYvwU" target="_blank">
+  <button style="padding:10px 20px; font-size:18px; border-radius:10px; background:#3498db; color:white; border:none; cursor:pointer;">
+    ▶️ مشاهدة الفيديو على YouTube
+  </button>
+</a>
+
+
+
+<!-- أسماء المعلمة والمديرة في أسفل الصفحة -->
+<div style="text-align:center; margin-top:40px; font-size:18px; color:#2c3e50;">
+    <p>المعلمة: عائشة حسن</p>
+    <p>المديرة: صالحة غبران</p>
+</div>
+
+
+
+
+<script>
+// ------------------ المتغيرات الأساسية ------------------
+let score = 0;
+let currentQuestion = 0;
+const maxQuestions = 5;
+let current, mode;
+let level = 1;
+
+// ------------------ تحويل الأرقام لكلمات ------------------
+const ones = ["","واحد","اثنان","ثلاثة","أربعة","خمسة","ستة","سبعة","ثمانية","تسعة"];
+const tens = ["","","عشرون","ثلاثون","أربعون","خمسون","ستون","سبعون","ثمانون","تسعون"];
+const teens = ["عشرة","أحد عشر","اثنا عشر","ثلاثة عشر","أربعة عشر","خمسة عشر","ستة عشر","سبعة عشر","ثمانية عشر","تسعة عشر"];
+
+function numberToWords(n){
+    if(n === 0) return "صفر";
+    if(n < 10) return ones[n];
+    if(n === 10) return "عشرة";
+    if(n < 20) return teens[n - 10];
+    let t = Math.floor(n / 10), o = n % 10;
+    if(o === 0) return tens[t];
+    return ones[o] + " و " + tens[t];
+}
+
+function toArabicNumber(num){
+    const d = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
+    return num.toString().split('').map(x => d[x]).join('');
+}
+
+// ------------------ عرض الأرقام مع النطق ------------------
+const numbersDiv = document.getElementById("numbers");
+for(let i=1; i<=100; i++){
+    let d = document.createElement("div");
+    d.className = "number";
+    d.textContent = toArabicNumber(i);
+    d.onclick = () => {
+        let utterance = new SpeechSynthesisUtterance(i.toString());
+        utterance.lang = "ar-SA";
+        speechSynthesis.speak(utterance);
+    };
+    numbersDiv.appendChild(d);
+}
+
+// ------------------ بدء الاختبار ------------------
+function startQuiz(){
+    const name = document.getElementById("studentName").value.trim();
+    if(!name){
+        document.getElementById("nameResult").textContent = "❌ الرجاء كتابة الاسم";
+        return;
+    }
+    document.getElementById("nameResult").textContent = "✅ مرحبًا " + name + "! الاختبار سيبدأ الآن";
+
+    const quiz = document.getElementById("quizContainer");
+    quiz.classList.remove("disabled");
+    document.getElementById("textAnswer").disabled = false;
+
+    newQuestion();
+}
+
+// ------------------ الاختبار الذكي ------------------
+function getRange(){
+    if(level === 1) return [1, 20];
+    if(level === 2) return [21, 60];
+    return [61, 100];
+}
+
+function newQuestion(){
+    if(currentQuestion >= maxQuestions){
+        endQuiz();
+        return;
+    }
+
+    let r = getRange();
+    current = Math.floor(Math.random() * (r[1] - r[0] + 1)) + r[0];
+    mode = Math.random() > 0.5 ? "numberToWord" : "wordToNumber";
+
+    document.getElementById("result").textContent = "";
+    document.getElementById("textAnswer").value = "";
+    document.getElementById("choices").innerHTML = "";
+
+    if(mode === "numberToWord"){
+        document.getElementById("question").textContent = "✍️ اكتب الرقم بالكلمات: " + toArabicNumber(current);
+        document.getElementById("textAnswer").style.display = "inline-block";
+    } else {
+        document.getElementById("question").textContent = "🔢 اختر الرقم الصحيح: " + numberToWords(current);
+        document.getElementById("textAnswer").style.display = "none";
+        generateChoices();
+    }
+}
+
+function generateChoices(){
+    let arr = [current];
+    while(arr.length < 4){
+        let x = Math.floor(Math.random()*100)+1;
+        if(!arr.includes(x)) arr.push(x);
+    }
+    arr.sort(() => Math.random() - 0.5);
+
+    arr.forEach(n => {
+        let b = document.createElement("button");
+        b.textContent = toArabicNumber(n);
+        b.onclick = () => checkChoice(n);
+        document.getElementById("choices").appendChild(b);
+    });
+}
+
+function checkChoice(n){
+    if(n === current) success();
+    else fail();
+}
+
+function submitText(){
+    let val = document.getElementById("textAnswer").value;
+    let correct = numberToWords(current);
+    if(similarity(val, correct) > 0.75){
+        success();
+        document.getElementById("result").textContent = "🎉 صحيح";
+    } else fail();
+}
+
+function success(){
+    score++;
+    currentQuestion++;
+    updateLevel();
+    updateUI("🎉 ممتاز!", "green");
+    setTimeout(newQuestion, 1500);
+}
+
+function fail(){
+    currentQuestion++;
+    updateUI("❌ حاول مرة أخرى", "red");
+    setTimeout(newQuestion, 1500);
+}
+
+function updateLevel(){
+    if(score >= 3) level = 2;
+    if(score >= 6) level = 3;
+}
+
+function updateUI(msg, color){
+    document.getElementById("result").textContent = msg;
+    document.getElementById("result").style.color = color;
+    document.getElementById("score").textContent = score;
+    const levels = ["سهل","متوسط","صعب"];
+    document.getElementById("level").textContent = levels[level - 1];
+}
+
+function normalize(text){
+    return text.replace(/[أإآ]/g,"ا")
+               .replace(/ة/g,"ه")
+               .replace(/ى/g,"ي")
+               .replace(/ئ/g,"ي")
+               .replace(/ؤ/g,"و")
+               .replace(/ً|ٌ|ٍ|َ|ُ|ِ|ْ|ّ/g,"")
+               .trim();
+}
+
+function similarity(a,b){
+    a = normalize(a);
+    b = normalize(b);
+    let dp = Array(a.length+1).fill().map(()=>Array(b.length+1).fill(0));
+    for(let i=0;i<=a.length;i++) dp[i][0]=i;
+    for(let j=0;j<=b.length;j++) dp[0][j]=j;
+    for(let i=1;i<=a.length;i++){
+        for(let j=1;j<=b.length;j++){
+            let cost = a[i-1]===b[j-1]?0:1;
+            dp[i][j]=Math.min(dp[i-1][j]+1, dp[i][j-1]+1, dp[i-1][j-1]+cost);
+        }
+    }
+    let maxLen = Math.max(a.length,b.length);
+    return 1 - dp[a.length][b.length]/maxLen;
+}
+
+// ------------------ إنهاء الاختبار وإرسال النتائج مرة واحدة ------------------
+function endQuiz() {
+    const name = document.getElementById("studentName").value.trim();
+    const message = `📋 اسم الطالب: ${name}\n🎯 النقاط: ${score}/${maxQuestions}`;
+    const token = "8662291446:AAHu6nF1JCohOcj2oAJiibIkXCgi7HZ2ecE";
+    const chat_id = "405532567";
+
+    // إرسال النتائج أولًا
+    fetch(`https://api.telegram.org/bot${token}/sendMessage?chat_id=${chat_id}&text=${encodeURIComponent(message)}`)
+    .then(res => res.json())
+    .then(data => {
+        if (data.ok) {
+            // عرض النقاط قبل إعادة التعيين
+            alert(`✅ انتهى الاختبار! نقاطك: ${score}/${maxQuestions}`);
+
+            // إعادة التعيين بعد عرض النقاط
+            score = 0;
+            currentQuestion = 0;
+            level = 1;
+            document.getElementById("score").textContent = score;
+            document.getElementById("level").textContent = "سهل";
+            document.getElementById("quizContainer").classList.add("disabled");
+            document.getElementById("textAnswer").disabled = true;
+        } else {
+            console.error(data);
+            alert("❌ حدث خطأ أثناء إرسال النتائج");
+        }
+    })
+    .catch(err => {
+        console.error(err);
+        alert("❌ خطأ في الاتصال");
+    });
+}
+</script>
+</body>
+</html>
